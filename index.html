@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Вишлист Женёчка 🎂</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<style>
+:root{
+    --paper:#faf6ee;
+    --card:#fffdf8;
+    --accent:#b57f50;
+    --text:#3d342d;
+    --shadow:0 4px 12px rgba(0,0,0,.08);
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:40px 20px;
+    background:var(--paper);
+    color:var(--text);
+    font-family: Georgia, serif;
+}
+
+header{
+    text-align:center;
+    margin-bottom:40px;
+}
+
+h1{
+    margin:0;
+    font-size:3rem;
+    font-weight:normal;
+}
+
+.subtitle{
+    margin-top:12px;
+    opacity:.8;
+}
+
+.grid{
+    max-width:1300px;
+    margin:auto;
+    column-count:4;
+    column-gap:20px;
+}
+
+@media(max-width:1100px){
+    .grid{
+        column-count:3;
+    }
+}
+
+@media(max-width:800px){
+    .grid{
+        column-count:2;
+    }
+}
+
+@media(max-width:550px){
+    .grid{
+        column-count:1;
+    }
+}
+
+.card{
+    break-inside:avoid;
+    margin-bottom:20px;
+    background:var(--card);
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:var(--shadow);
+}
+
+.card.reserved{
+    opacity:.6;
+}
+
+.card img{
+    width:100%;
+    display:block;
+}
+
+.content{
+    padding:18px;
+}
+
+.title{
+    font-size:1.2rem;
+    margin-bottom:10px;
+    font-weight:bold;
+}
+
+.comment{
+    margin-bottom:16px;
+    line-height:1.5;
+}
+
+.buttons{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+button,
+a.button{
+    border:none;
+    border-radius:12px;
+    padding:12px;
+    cursor:pointer;
+    text-decoration:none;
+    text-align:center;
+    font-size:15px;
+}
+
+.reserve{
+    background:var(--accent);
+    color:white;
+}
+
+.unreserve{
+    background:#d9d2c7;
+}
+
+.link{
+    background:#f0ebe3;
+    color:var(--text);
+}
+
+.badge{
+    margin-bottom:12px;
+    font-size:.9rem;
+    color:#8b5a2b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Вишлист Женёчка 🎂</h1>
+    <div class="subtitle">
+        Если решили подарить что-то из этого списка, то тыкните в "беру подарок"
+    </div>
+</header>
+
+<div class="grid" id="wishlist"></div>
+
+<script type="module">
+
+import { createClient }
+from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+const supabaseUrl =
+'https://unlgzoqbwzxifvwxuhpd.supabase.co';
+
+const supabaseKey =
+'sb_publishable_R2WMevrOVQ2mNTiaCzGYSw_MNS5DaeZ';
+
+const supabase =
+createClient(supabaseUrl, supabaseKey);
+
+const container =
+document.getElementById('wishlist');
+
+async function loadWishlist(){
+
+    const { data, error } =
+    await supabase
+        .from('wishlist')
+        .select('*')
+        .order('id');
+
+    if(error){
+        container.innerHTML =
+        '<p>Не удалось загрузить список подарков.</p>';
+        return;
+    }
+
+    render(data);
+}
+
+function getImageUrl(path){
+
+    if(!path) return null;
+
+    return `${supabaseUrl}/storage/v1/object/public/${path}`;
+}
+
+function render(items){
+
+    container.innerHTML = '';
+
+    items.forEach(item => {
+
+        const card =
+        document.createElement('div');
+
+        card.className =
+        item.reservation
+        ? 'card reserved'
+        : 'card';
+
+        let image = '';
+
+        if(item.picture_link){
+
+            image =
+            `<img src="${getImageUrl(item.picture_link)}"
+            alt="${item.gift_name}">`;
+        }
+
+        let comment = '';
+
+        if(item.comment){
+
+            comment =
+            `<div class="comment">${item.comment}</div>`;
+        }
+
+        let linkButton = '';
+
+        if(item.link){
+
+            linkButton =
+            `<a class="button link"
+             href="${item.link}"
+             target="_blank">
+             🔗 Посмотреть подарок
+             </a>`;
+        }
+
+        let reserveButton = '';
+
+        if(item.reservation){
+
+            reserveButton =
+            `<div class="badge">
+                🎁 Уже забронировано
+            </div>
+
+            <button
+            class="unreserve"
+            data-id="${item.id}"
+            data-value="false">
+            ↩ Освободить подарок
+            </button>`;
+        }
+        else{
+
+            reserveButton =
+            `<button
+            class="reserve"
+            data-id="${item.id}"
+            data-value="true">
+            🎁 Беру этот подарок
+            </button>`;
+        }
+
+        card.innerHTML = `
+            ${image}
+
+            <div class="content">
+
+                <div class="title">
+                    ${item.gift_name}
+                </div>
+
+                ${comment}
+
+                <div class="buttons">
+                    ${linkButton}
+                    ${reserveButton}
+                </div>
+
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+
+    attachEvents();
+}
+
+function attachEvents(){
+
+    document
+    .querySelectorAll('button[data-id]')
+    .forEach(button => {
+
+        button.addEventListener(
+            'click',
+            async () => {
+
+                const id =
+                button.dataset.id;
+
+                const value =
+                button.dataset.value === 'true';
+
+                await supabase
+                .from('wishlist')
+                .update({
+                    reservation:value
+                })
+                .eq('id', id);
+
+                loadWishlist();
+            }
+        );
+    });
+}
+
+loadWishlist();
+
+</script>
+
+</body>
+</html>
